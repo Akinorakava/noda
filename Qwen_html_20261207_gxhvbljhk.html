@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Закон Ома • Инженер-наладчик • 8 класс</title>
+<style>
+  :root{
+    --u:#d92b2b;      /* напряжение — красный */
+    --r:#e08a00;      /* сопротивление — жёлтый */
+    --i:#1668d6;      /* ток — синий */
+    --ok:#1c8c4a;
+    --try:#b26a00;
+    --bg:#f4f7fb;
+    --ink:#12212f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI",Verdana,Arial,sans-serif;
+    font-size:22px; line-height:1.5;
+  }
+  header{
+    position:sticky; top:0; z-index:20; background:#fff;
+    border-bottom:4px solid #dbe4ef; padding:10px 16px;
+    display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+  }
+  header h1{font-size:24px; margin:0}
+  .timerbox{display:flex; align-items:center; gap:10px}
+  #timer{
+    font-size:34px; font-weight:bold; font-variant-numeric:tabular-nums;
+    background:#12212f; color:#fff; padding:6px 16px; border-radius:14px; min-width:130px; text-align:center;
+  }
+  #timer.warn{background:var(--try)}
+  main{max-width:1100px; margin:0 auto; padding:16px}
+  .btn{
+    font-family:inherit; font-size:22px; font-weight:600; cursor:pointer;
+    background:#fff; color:var(--ink); border:3px solid #9fb3c8;
+    border-radius:16px; padding:14px 22px; min-height:64px;
+  }
+  .btn:hover{background:#eaf1fa}
+  .btn:focus-visible{outline:5px solid #1668d6; outline-offset:3px}
+  .btn.primary{background:var(--i); color:#fff; border-color:var(--i)}
+  .btn.primary:hover{background:#0f56b3}
+  .btn.pause{background:#fff3cd; border-color:var(--r)}
+  .btn.small{font-size:18px; min-height:52px; padding:8px 14px}
+  .btn.huge{font-size:34px; min-width:80px; min-height:80px}
+  nav.steps{display:flex; flex-wrap:wrap; gap:8px; max-width:1100px; margin:12px auto 0; padding:0 16px}
+  nav.steps button{
+    font-size:16px; min-height:46px; padding:6px 12px; border-radius:12px;
+    border:3px solid #cddaea; background:#fff; cursor:pointer; font-family:inherit
+  }
+  nav.steps button.active{background:var(--i); color:#fff; border-color:var(--i)}
+  nav.steps button.done::after{content:" ✔"; color:var(--ok)}
+  nav.steps button.active.done::after{color:#fff}
+  section.stage{display:none; background:#fff; border:4px solid #dbe4ef; border-radius:22px; padding:22px; margin-bottom:24px}
+  section.stage.active{display:block}
+  h2{font-size:30px; margin:0 0 6px}
+  .timebadge{display:inline-block; font-size:18px; background:#eaf1fa; border-radius:10px; padding:4px 12px; margin-bottom:14px}
+  .card{background:#f7fafd; border:3px solid #dbe4ef; border-radius:18px; padding:18px; margin:16px 0}
+  .row{display:flex; flex-wrap:wrap; gap:14px; align-items:center}
+  .grid3{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+  .hidden{display:none !important}
+  .fb{font-size:22px; font-weight:600; border-radius:14px; padding:12px 16px; margin-top:12px}
+  .fb.ok{background:#e6f6ec; color:var(--ok); border:3px solid var(--ok)}
+  .fb.try{background:#fff6e5; color:var(--try); border:3px solid var(--r)}
+  /* цветовые карточки состояния */
+  .colorcard{
+    flex:1 1 200px; min-height:120px; border-radius:20px; border:6px solid #fff;
+    font-size:24px; font-weight:bold; cursor:pointer; color:#12212f; font-family:inherit;
+    box-shadow:0 0 0 3px #cddaea;
+  }
+  .colorcard.g{background:#8fe0a8} .colorcard.y{background:#ffe08a} .colorcard.r{background:#ff9f9f}
+  .colorcard.sel{box-shadow:0 0 0 8px var(--i)}
+  /* текст задачи */
+  .tasktext{font-size:30px; line-height:1.9; background:#fffdf3; border:3px dashed var(--r); border-radius:16px; padding:18px}
+  .w{cursor:pointer; padding:2px 6px; border-radius:8px}
+  .w:hover{background:#ffefc2}
+  .w.marked{background:#ffe066; box-shadow:inset 0 -6px 0 #e0a800; font-weight:bold}
+  /* квизы */
+  .quiz{display:flex; flex-wrap:wrap; gap:14px; margin-top:10px}
+  .quiz .btn{flex:1 1 220px}
+  .quiz .btn.right{background:#dff5e6; border-color:var(--ok); color:var(--ok)}
+  .quiz .btn.wrong{background:#fff2e0; border-color:var(--r); animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  /* лаборатория */
+  .lab{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+  @media(max-width:900px){.lab{grid-template-columns:1fr}}
+  .ctrl{border-radius:18px; padding:14px; border:4px solid}
+  .ctrl.u{border-color:var(--u); background:#fff1f1}
+  .ctrl.r{border-color:var(--r); background:#fff8e8}
+  .ctrl .val{font-size:40px; font-weight:bold}
+  .bar{height:26px; background:#e6ecf4; border-radius:13px; overflow:hidden; margin-top:8px}
+  .bar > i{display:block; height:100%; width:0; transition:width .25s}
+  .meter{font-size:44px; font-weight:bold; color:var(--i)}
+  .check{font-size:22px; margin:8px 0}
+  .check b{color:var(--ok)}
+  /* пауза */
+  #pauseOverlay{
+    position:fixed; inset:0; background:#0d1a26f2; color:#fff; z-index:50;
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:22px; text-align:center; padding:20px;
+  }
+  #pauseOverlay.show{display:flex}
+  .breath{width:190px; height:190px; border-radius:50%; background:#1668d6; animation:breath 8s ease-in-out infinite}
+  @keyframes breath{0%,100%{transform:scale(.7)}50%{transform:scale(1.15)}}
+  .eyeguide{position:relative; width:100%; max-width:700px; height:300px; background:#fff; border:5px solid #cddaea; border-radius:18px}
+  .dot{position:absolute; width:60px; height:60px; border-radius:50%; background:var(--u); top:10px; right:10px; animation:diag 4s ease-in-out infinite}
+  @keyframes diag{0%,100%{top:10px; right:10px; left:auto; bottom:auto}50%{top:230px; right:630px}}
+  .spin{animation:rot 1.6s linear infinite; transform-origin:100px 100px}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  /* калькулятор */
+  .calc{max-width:420px}
+  .calc .disp{font-size:40px; text-align:right; background:#12212f; color:#fff; border-radius:14px; padding:12px 16px; min-height:70px}
+  .calc .keys{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px}
+  .stepslist{list-style:none; padding:0; margin:0}
+  .stepslist li{border-left:10px solid #cddaea; padding:10px 14px; margin:10px 0; background:#f7fafd; border-radius:12px}
+  .stepslist li.on{border-left-color:var(--i); background:#eaf1fa}
+  .stepslist li.ok{border-left-color:var(--ok); background:#e9f8ee}
+  details.teacher{margin-top:18px; background:#eef4fb; border:3px dashed #9fb3c8; border-radius:14px; padding:10px 14px; font-size:19px}
+  details.teacher summary{cursor:pointer; font-weight:bold}
+  .diploma{border:10px double var(--ok); border-radius:20px; padding:22px; background:#f4fff8; text-align:center}
+  @media print{
+    header,nav.steps,details.teacher,.noprint{display:none !important}
+    section.stage{display:none !important; border:none}
+    #stage7{display:block !important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚙️ Закон Ома • ты — инженер-наладчик</h1>
+  <div class="timerbox">
+    <div id="timer" aria-live="off">25:00</div>
+    <button class="btn small" id="timerBtn" onclick="toggleTimer()">▶ Старт</button>
+    <button class="btn small pause" onclick="openPause()">🟡 Мне нужна пауза</button>
+  </div>
+</header>
+
+<nav class="steps" id="nav"></nav>
+
+<main>
+
+<!-- ================= 1. НАСТРОЙКА ================= -->
+<section class="stage active" id="stage1">
+  <h2>Шаг 1. Настройка перед работой</h2>
+  <span class="timebadge">≈ 3 минуты</span>
+  <p>Привет! Сегодня ты работаешь <b>инженером-наладчиком</b>. Я — только твой помощник. Главные решения принимаешь ты.</p>
+  <div class="card">
+    <p><b>Как ты себя сейчас чувствуешь? Нажми свою карточку.</b></p>
+    <div class="row">
+      <button class="colorcard g" onclick="setColor('start','зелёный',this)">🟢 Зелёная<br>есть силы</button>
+      <button class="colorcard y" onclick="setColor('start','жёлтый',this)">🟡 Жёлтая<br>немного устала</button>
+      <button class="colorcard r" onclick="setColor('start','красный',this)">🔴 Красная<br>сил мало</button>
+    </div>
+    <div id="fbColor" class="fb ok hidden"></div>
+  </div>
+  <p>Если руки или глаза устанут — нажми жёлтую кнопку <b>«Мне нужна пауза»</b> наверху. Это не проигрыш, это работа инженера по правилам.</p>
+  <button class="btn primary" onclick="go(2)">Начать работу ➡</button>
+  <details class="teacher"><summary>Слова учителя</summary>
+    «Доброе утро! Прежде чем начнём, покажи, как ты себя чувствуешь — выбери карточку… Давай поставим таймер на 25 минут. Если почувствуешь, что руки или глаза устали, просто нажми кнопку паузы, и мы сразу отдохнём. Сегодня ты не ученица, а инженер-наладчик, а я твой помощник».
+  </details>
+</section>
+
+<!-- ================= 2. СМЫСЛОВОЕ ЧТЕНИЕ ================= -->
+<section class="stage" id="stage2">
+  <h2>Шаг 2. Заказ от инженера: читаем внимательно</h2>
+  <span class="timebadge">≈ 5 минут</span>
+  <p>Прочитай текст про себя и <b>нажми на слова, которые говорят о проблеме</b> (что не так и чего хотим добиться).</p>
+  <div class="tasktext" id="readText">
+    <span class="w" onclick="markWord(this)">Инженер</span>
+    <span class="w" onclick="markWord(this)">собрал</span>
+    <span class="w" onclick="markWord(this)">фонарик.</span>
+    <span class="w" onclick="markWord(this)">Лампочка</span>
+    <span class="w" onclick="markWord(this)">горит</span>
+    <span class="w" data-key="1" onclick="markWord(this)">тускло.</span>
+    <span class="w" onclick="markWord(this)">Батарейка</span>
+    <span class="w" onclick="markWord(this)">новая.</span>
+    <span class="w" onclick="markWord(this)">Как</span>
+    <span class="w" onclick="markWord(this)">сделать,</span>
+    <span class="w" onclick="markWord(this)">чтобы</span>
+    <span class="w" onclick="markWord(this)">лампа</span>
+    <span class="w" onclick="markWord(this)">горела</span>
+    <span class="w" data-key="1" onclick="markWord(this)">ярче?</span>
+  </div>
+  <div id="fbWords" class="fb ok hidden"></div>
+
+  <div class="card hidden" id="q1box">
+    <p><b>От чего зависит яркость лампы?</b></p>
+    <div class="quiz" data-fb="fbQ1" data-ok="Верно! Ярче — значит больше сила тока I. Нам нужно увеличить ток."
+         data-bad="Это не про яркость. Вспомни прошлый урок: что течёт по проводам и заставляет лампу гореть?"
+         data-action="q1done">
+      <button class="btn" data-ok="1">От силы тока</button>
+      <button class="btn">От цвета провода</button>
+      <button class="btn">От размера стола</button>
+    </div>
+    <div id="fbQ1"></div>
+  </div>
+  <button class="btn small" onclick="hint('Подсказка: проблема — «тускло», цель — «ярче». Остальные слова просто рассказывают историю.')">💡 Подсказка</button>
+  <button class="btn primary" onclick="go(3)">В лабораторию ➡</button>
+  <details class="teacher"><summary>Слова учителя</summary>
+    «Прочитай про себя. Найди и выдели слова, которые говорят нам о проблеме… Верно. От чего зависит яркость лампочки? Точно, нам нужно увеличить силу тока. Но как? Давай проведём виртуальный эксперимент».
+  </details>
+</section>
+
+<!-- ================= 3. ВИРТУАЛЬНАЯ ЛАБОРАТОРИЯ ================= -->
+<section class="stage" id="stage3">
+  <h2>Шаг 3. Виртуальная лаборатория</h2>
+  <span class="timebadge">≈ 8 минут • руками провода не собираем</span>
+  <div class="lab">
+    <div>
+      <svg viewBox="0 0 420 260" width="100%" aria-label="Электрическая цепь">
+        <rect x="0" y="0" width="420" height="260" fill="#fbfdff" rx="14"/>
+        <path d="M60 200 H360 V60 H60 Z" fill="none" stroke="#12212f" stroke-width="7"/>
+        <!-- батарея -->
+        <line x1="60" y1="115" x2="60" y2="145" stroke="#fbfdff" stroke-width="14"/>
+        <line x1="42" y1="118" x2="78" y2="118" stroke="var(--u)" stroke-width="9"/>
+        <line x1="50" y1="140" x2="70" y2="140" stroke="var(--u)" stroke-width="9"/>
+        <text x="12" y="105" font-size="22" fill="var(--u)" font-weight="bold">U</text>
+        <!-- резистор -->
+        <rect x="150" y="42" width="110" height="36" fill="#fff3d6" stroke="var(--r)" stroke-width="7" rx="6"/>
+        <text x="176" y="30" font-size="22" fill="var(--r)" font-weight="bold">R</text>
+        <!-- лампа -->
+        <circle id="glow" cx="360" cy="130" r="46" fill="#ffd93b" opacity="0.15"/>
+        <circle cx="360" cy="130" r="26" fill="#fffbe6" stroke="#12212f" stroke-width="6"/>
+        <path d="M348 130 l8 -12 l8 12 l8 -12" fill="none" stroke="#e08a00" stroke-width="4"/>
+        <!-- амперметр -->
+        <circle cx="200" cy="200" r="30" fill="#eaf1fa" stroke="var(--i)" stroke-width="7"/>
+        <text x="188" y="212" font-size="28" fill="var(--i)" font-weight="bold">A</text>
+      </svg>
+      <div class="card" style="text-align:center">
+        <div>Сила тока <b style="color:var(--i)">I</b></div>
+        <div class="meter"><span id="iVal">2</span> А</div>
+        <div class="bar"><i id="iBar" style="background:var(--i)"></i></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="ctrl u">
+        <div>🔴 Напряжение <b>U</b> = <span class="val" id="uVal">4</span> В</div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn huge" onclick="changeU(-1)">−</button>
+          <button class="btn huge" onclick="changeU(1)">+</button>
+          <span>шаг 1 В</span>
+        </div>
+        <div class="bar"><i id="uBar" style="background:var(--u)"></i></div>
+      </div>
+      <div class="ctrl r" style="margin-top:14px">
+        <div>🟡 Сопротивление <b>R</b> = <span class="val" id="rVal">2</span> Ом</div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn huge" onclick="changeR(-1)">−</button>
+          <button class="btn huge" onclick="changeR(1)">+</button>
+          <span>шаг 1 Ом</span>
+        </div>
+        <div class="bar"><i id="rBar" style="background:var(--r)"></i></div>
+      </div>
+      <button class="btn small" style="margin-top:12px" onclick="resetLab()">↺ Вернуть U = 4 В, R = 2 Ом</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="check" id="t1">🔲 <b>Опыт 1.</b> Сделай напряжение в 2 раза больше: было 4 В → станет <b>8 В</b>. Следи за синим током.</div>
+    <div class="hidden" id="q2box">
+      <p><b>Что стало с током, когда напряжение выросло в 2 раза?</b></p>
+      <div class="quiz" data-fb="fbQ2" data-ok="Именно! U ↑ в 2 раза → I ↑ в 2 раза. Ток прямо пропорционален напряжению."
+           data-bad="Посмотри на синее число и на лампу: она стала ярче или тусклее?" data-action="t1done">
+        <button class="btn" data-ok="1">Вырос в 2 раза</button>
+        <button class="btn">Уменьшился</button>
+        <button class="btn">Не изменился</button>
+      </div>
+      <div id="fbQ2"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="labPart2">
+    <div class="check" id="t2">🔲 <b>Опыт 2.</b> Нажми «↺ Вернуть», затем увеличь сопротивление до <b>4 Ом</b>. Следи за током.</div>
+    <div class="hidden" id="q3box">
+      <p><b>Что стало с током, когда сопротивление выросло в 2 раза?</b></p>
+      <div class="quiz" data-fb="fbQ3" data-ok="Верно! R ↑ в 2 раза → I ↓ в 2 раза. Ток обратно пропорционален сопротивлению."
+           data-bad="Лампа стала ярче или тусклее? Значит ток вырос или упал?" data-action="t2done">
+        <button class="btn">Вырос в 2 раза</button>
+        <button class="btn" data-ok="1">Упал в 2 раза</button>
+        <button class="btn">Не изменился</button>
+      </div>
+      <div id="fbQ3"></div>
+    </div>
+  </div>
+  <button class="btn small" onclick="hint('Опыт 1: жми красную «+», пока не станет 8 В. Опыт 2: сначала «↺ Вернуть», потом жёлтую «+» до 4 Ом.')">💡 Подсказка</button>
+  <button class="btn primary" onclick="go(4)">Собрать формулу ➡</button>
+  <details class="teacher"><summary>Слова учителя</summary>
+    «Перед тобой пульт управления. Руками провода собирать не будем, чтобы не уставали кисти. Двигай красное напряжение вверх — что с синим током? Теперь верни и увеличь жёлтое сопротивление… Великолепно, ты сама только что вывела правило».
+  </details>
+</section>
+
+<!-- ================= 4. ФОРМУЛА ================= -->
+<section class="stage" id="stage4">
+  <h2>Шаг 4. Треугольник инженера: собираем закон Ома</h2>
+  <span class="timebadge">≈ 3 минуты</span>
+  <div class="row" style="align-items:flex-start">
+    <svg viewBox="0 0 300 220" width="300" aria-label="Треугольник закона Ома">
+      <polygon points="150,15 285,205 15,205" fill="#f7fafd" stroke="#12212f" stroke-width="6"/>
+      <line x1="15" y1="115" x2="285" y2="115" stroke="#12212f" stroke-width="6"/>
+      <line x1="150" y1="115" x2="150" y2="205" stroke="#12212f" stroke-width="6"/>
+      <text x="122" y="95" font-size="52" font-weight="bold" fill="var(--u)">U</text>
+      <text x="60" y="185" font-size="52" font-weight="bold" fill="var(--i)">I</text>
+      <text x="185" y="185" font-size="52" font-weight="bold" fill="var(--r)">R</text>
+    </svg>
+    <div style="flex:1 1 320px">
+      <p>Закрой пальцем или взглядом ту величину, которую ищешь — <b style="color:var(--i)">I</b>. Останется подсказка: что на что делить.</p>
+      <p style="font-size:30px"><b style="color:var(--i)">I</b> = ?</p>
+      <div class="quiz" data-fb="fbQ4" data-ok="Ты собрала закон Ома сама: I = U / R. Ток равен напряжению, делённому на сопротивление."
+           data-bad="Это «баг в системе», давай найдём и исправим. Посмотри на треугольник: I внизу, значит U сверху делим на R."
+           data-action="f4done">
+        <button class="btn">I = U · R</button>
+        <button class="btn" data-ok="1">I = U / R</button>
+        <button class="btn">I = R / U</button>
+      </div>
+      <div id="fbQ4"></div>
+      <div id="formulaOk" class="hidden card" style="text-align:center; font-size:44px; font-weight:bold">
+        <span style="color:var(--i)">I</span> = <span style="color:var(--u)">U</span> / <span style="color:var(--r)">R</span>
+        <div style="font-size:22px; font-weight:normal">Ампер = Вольт / Ом</div>
+      </div>
+    </div>
+  </div>
+  <button class="btn primary" onclick="go(5)">Отдохнуть перед заказом ➡</button>
+  <details class="teacher"><summary>Слова учителя</summary>
+    «Как записать: ток равен… (не договаривай, дай шанс). Отлично, ты справилась сама!»
+  </details>
+</section>
+
+<!-- ================= 5. ПАУЗА ================= -->
+<section class="stage" id="stage5">
+  <h2>Шаг 5. Пауза инженера: глаза и тело</h2>
+  <span class="timebadge">≈ 3 минуты • обязательный отдых</span>
+  <p><b>1. Глазами</b> следи за красной точкой: <b>верхний правый угол → нижний левый угол</b>. Голова не двигается, работают только глаза.</p>
+  <div class="eyeguide"><div class="dot"></div></div>
+  <div class="card">
+    <p><b>2. Телом.</b> Сядь ровно, вдох… выдох. Потряси кистями, будто стряхиваешь воду. Опусти плечи вниз.</p>
+    <p><b>3. Компас.</b> Смотри строго <b>вперёд</b> → медленно через <b>левое</b> плечо → через <b>правое</b> плечо → снова вперёд.</p>
+    <p id="pauseCount" style="font-size:28px; font-weight:bold">Осталось: 60 с</p>
+    <button class="btn" onclick="startPauseTimer()">▶ Запустить отдых 60 секунд</button>
+  </div>
+  <div id="fbPause" class="fb ok hidden">Молодец! Мышцы расслабились, глаза отдохнули. Возвращаемся к работе.</div>
+  <button class="btn primary" onclick="go(6)">К заказу ➡</button>
+  <details class="teacher"><summary>Слова учителя</summary>
+    «Стоп. Руки и глаза устали — давай отдохнём. Посмотри на верхний правый угол экрана, теперь на нижний левый… Представь, что твой нос — стрелка компаса… Чувствуешь, как мышцы расслабились?»
+  </details>
+</section>
+
+<!-- ================= 6. ИГРА: ИНЖЕНЕР ================= -->
+<section class="stage" id="stage6">
+  <h2>Шаг 6. Заказ: запустить двигатель</h2>
+  <span class="timebadge">≈ 7 минут • без соревнования на скорость</span>
+  <p>Инженер, в схеме сбой: один параметр неизвестен. Найди его — и двигатель запустится. Иди по <b>«Шагам инженера»</b>.</p>
+
+  <ul class="stepslist" id="engSteps">
+    <li class="on" id="st1"><b>Шаг 1.</b> Что дано и что найти?</li>
+    <li id="st2"><b>Шаг 2.</b> Выбрать формулу.</li>
+    <li id="st3"><b>Шаг 3.</b> Подставить числа и посчитать.</li>
+    <li id="st4"><b>Шаг 4.</b> Проверить ответ и единицы.</li>
+  </ul>
+
+  <div class="card" id="eng1">
+    <p><b>Шаг 1.</b> Нажми в условии числа, которые нам <u>даны</u>:</p>
+    <div class="tasktext">
+      Напряжение <span class="w" data-key="1" onclick="markGiven(this)">12 В</span>.
+      Сопротивление <span class="w" data-key="1" onclick="markGiven(this)">4 Ом</span>.
+      Найти силу тока.
+    </div>
+    <div id="fbGiven" class="fb ok hidden">Дано найдено: U = 12 В, R = 4 Ом.</div>
+    <div class="hidden" id="q5box">
+      <p><b>Что нужно найти?</b></p>
+      <div class="quiz" data-fb="fbQ5" data-ok="Верно: ищем силу тока I. Шаг 1 закрыт."
+           data-bad="Прочитай последние слова условия: «Найти силу тока». Какой буквой она обозначается?" data-action="e1">
+        <button class="btn" data-ok="1">Силу тока I</button>
+        <button class="btn">Напряжение U</button>
+        <button class="btn">Сопротивление R</button>
+      </div>
+      <div id="fbQ5"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="eng2">
+    <p><b>Шаг 2.</b> Выбери формулу для тока:</p>
+    <div class="quiz" data-fb="fbQ6" data-ok="Формула выбрана верно: I = U / R. Шаг 2 закрыт."
+         data-bad="Загляни в треугольник на шаге 4: I внизу — значит U делим на R." data-action="e2">
+      <button class="btn">I = U · R</button>
+      <button class="btn" data-ok="1">I = U / R</button>
+      <button class="btn">I = R / U</button>
+    </div>
+    <div id="fbQ6"></div>
+  </div>
+
+  <div class="card hidden" id="eng3">
+    <p><b>Шаг 3.</b> Посчитай на калькуляторе: <b>12 ÷ 4</b>. Писать от руки не нужно.</p>
+    <div class="calc">
+      <div class="disp" id="disp">0</div>
+      <div class="keys">
+        <button class="btn huge" onclick="key('1')">1</button>
+        <button class="btn huge" onclick="key('2')">2</button>
+        <button class="btn huge" onclick="key('3')">3</button>
+        <button class="btn huge" onclick="key('4')">4</button>
+        <button class="btn huge" onclick="key('5')">5</button>
+        <button class="btn huge" onclick="key('6')">6</button>
+        <button class="btn huge" onclick="key('7')">7</button>
+        <button class="btn huge" onclick="key('8')">8</button>
+        <button class="btn huge" onclick="key('9')">9</button>
+        <button class="btn huge" onclick="key('0')">0</button>
+        <button class="btn huge" onclick="key('/')">÷</button>
+        <button class="btn huge primary" onclick="calcEq()">=</button>
+      </div>
+      <button class="btn small" style="margin-top:10px" onclick="calcClear()">C — сброс</button>
+    </div>
+    <div id="fbCalc"></div>
+  </div>
+
+  <div class="card hidden" id="eng4">
+    <p><b>Шаг 4.</b> Выбери ответ с правильной единицей измерения:</p>
+    <div class="quiz" data-fb="fbQ7" data-ok="Ответ верный: I = 3 А. Двигатель запущен!"
+         data-bad="Число посчитано верно, а единицы? Сила тока измеряется в амперах (А)." data-action="e4">
+      <button class="btn" data-ok="1">3 А</button>
+      <button class="btn">3 В</button>
+      <button class="btn">4 Ом</button>
+      <button class="btn">48 А</button>
+    </div>
+    <div id="fbQ7"></div>
+  </div>
+
+  <div class="card hidden" id="engineWin" style="text-align:center">
+    <svg viewBox="0 0 200 200" width="180" aria-label="Двигатель запущен">
+      <g class="spin">
+        <circle cx="100" cy="100" r="55" fill="none" stroke="var(--ok)" stroke-width="16"/>
+        <g stroke="var(--ok)" stroke-width="16">
+          <line x1="100" y1="20" x2="100" y2="45"/><line x1="100" y1="155" x2="100" y2="180"/>
+          <line x1="20" y1="100" x2="45" y2="100"/><line x1="155" y1="100" x2="180" y2="100"/>
+          <line x1="43" y1="43" x2="60" y2="60"/><line x1="140" y1="140" x2="157" y2="157"/>
+          <line x1="157" y1="43" x2="140" y2="60"/><line x1="60" y1="140" x2="43" y2="157"/>
+        </g>
+      </g>
+      <circle cx="100" cy="100" r="18" fill="var(--ok)"/>
+    </svg>
+    <p style="font-size:30px; font-weight:bold; color:var(--ok)">✅ Двигатель работает! Заказ выполнен.</p>
+    <button class="btn primary" onclick="go(7)">Подвести итоги ➡</button>
+  </div>
+
+  <button class="btn small" onclick="hint('Шаги инженера: 1) что дано → 2) формула I = U / R → 3) 12 ÷ 4 на калькуляторе → 4) единицы тока — амперы.')">💡 Подсказка</button>
+  <details class="teacher"><summary>Слова учителя</summary>
+    «Инженер, у нас новый заказ… Используй карточку-помощницу «Шаги инженера», иди по шагам… Проверь себя: единица измерения тока — амперы. Всё верно, двигатель запущен!» При затруднении — не называть ответ, а направлять к опоре: «Посмотри на треугольник, где спрятан ток?»
+  </details>
+</section>
+
+<!-- ================= 7. РЕФЛЕКСИЯ ================= -->
+<section class="stage" id="stage7">
+  <h2>Шаг 7. Итоги работы инженера</h2>
+  <span class="timebadge">≈ 4 минуты</span>
+
+  <div class="card noprint">
+    <p><b>Что было самым трудным?</b></p>
+    <div class="quiz" data-fb="fbR1" data-ok="Спасибо за честный ответ. Трудное место мы потренируем в следующий раз."
+         data-bad="" data-action="r1">
+      <button class="btn" data-ok="1">Выбрать формулу</button>
+      <button class="btn" data-ok="1">Понять условие</button>
+      <button class="btn" data-ok="1">Считать</button>
+      <button class="btn" data-ok="1">Ничего трудного</button>
+    </div>
+    <div id="fbR1"></div>
+  </div>
+
+  <div class="card noprint">
+    <p><b>Что понравилось больше всего?</b></p>
+    <div class="quiz" data-fb="fbR2" data-ok="Отлично, значит лаборатория и заказы — наш формат!"
+         data-bad="" data-action="r2">
+      <button class="btn" data-ok="1">Опыты в лаборатории</button>
+      <button class="btn" data-ok="1">Запустить двигатель</button>
+      <button class="btn" data-ok="1">Искать слова в тексте</button>
+    </div>
+    <div id="fbR2"></div>
+  </div>
+
+  <div class="card noprint">
+    <p><b>Как ты себя чувствуешь сейчас? Сравни с началом урока.</b></p>
+    <div class="row">
+      <button class="colorcard g" onclick="setColor('end','зелёный',this)">🟢 Зелёная</button>
+      <button class="colorcard y" onclick="setColor('end','жёлтый',this)">🟡 Жёлтая</button>
+      <button class="colorcard r" onclick="setColor('end','красный',this)">🔴 Красная</button>
+    </div>
+    <div id="fbColor2" class="fb ok hidden"></div>
+  </div>
+
+  <button class="btn primary noprint" onclick="makeDiploma()">🏅 Показать мой итог</button>
+
+  <div id="diplomaBox" class="hidden diploma">
+    <h2 style="color:var(--ok)">🏅 Диплом инженера-наладчика</h2>
+    <p style="font-size:26px">Тема: <b>Закон Ома для участка цепи</b> &nbsp;•&nbsp; <span style="font-size:30px"><b>I = U / R</b></span></p>
+    <p id="dipText" style="font-size:23px"></p>
+    <p id="dipColors" style="font-size:22px"></p>
+    <p style="font-size:22px">Дата: <span id="dipDate"></span></p>
+    <button class="btn noprint" onclick="window.print()">🖨 Распечатать / сохранить</button>
+    <button class="btn noprint" onclick="location.reload()">↺ Пройти ещё раз</button>
+  </div>
+
+  <details class="teacher noprint"><summary>Слова учителя</summary>
+    «Как ты себя сейчас чувствуешь? Покажи карточку… Что было самым трудным? Но ты не стала ждать, пока я подскажу, — ты посмотрела в опору и нашла сама. Это и есть настоящая работа инженера! Спасибо за работу, ты сегодня была очень самостоятельной».
+  </details>
+</section>
+
+</main>
+
+<!-- ================= ПАУЗА-ОВЕРЛЕЙ ================= -->
+<div id="pauseOverlay">
+  <h2 style="font-size:34px">🟡 Пауза. Это правильно — заметить усталость</h2>
+  <div class="breath"></div>
+  <p style="font-size:26px; max-width:700px">Дыши вместе с кругом: круг растёт — вдох, круг сжимается — выдох.<br>Потряси кистями, опусти плечи. Таймер остановлен.</p>
+  <button class="btn primary" style="font-size:26px" onclick="closePause()">Я отдохнула — продолжить ➡</button>
+</div>
+
+<script>
+/* ---------- состояние ---------- */
+const S = {start:null, end:null, hard:'—', liked:'—', solo:0, hints:0, done:{}};
+const titles = ['Настройка','Читаем заказ','Лаборатория','Формула','Пауза','Заказ','Итоги'];
+let stage = 1, timerOn=false, left=25*60, tick=null;
+
+/* ---------- навигация ---------- */
+const nav = document.getElementById('nav');
+titles.forEach((t,i)=>{
+  const b=document.createElement('button');
+  b.textContent=(i+1)+'. '+t;
+  b.onclick=()=>go(i+1);
+  nav.appendChild(b);
+});
+function go(n){
+  stage=n;
+  document.querySelectorAll('.stage').forEach(s=>s.classList.remove('active'));
+  document.getElementById('stage'+n).classList.add('active');
+  [...nav.children].forEach((b,i)=>b.classList.toggle('active', i===n-1));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function markDone(n){ S.done[n]=true; nav.children[n-1].classList.add('done'); }
+go(1);
+
+/* ---------- таймер ---------- */
+function render(){
+  const m=String(Math.floor(left/60)).padStart(2,'0'), s=String(left%60).padStart(2,'0');
+  const t=document.getElementById('timer');
+  t.textContent=m+':'+s;
+  t.classList.toggle('warn', left<=180);
+}
+function toggleTimer(){
+  timerOn=!timerOn;
+  document.getElementById('timerBtn').textContent = timerOn ? '⏸ Пауза' : '▶ Старт';
+  if(timerOn){ tick=setInterval(()=>{ if(left>0){left--; render();} else {clearInterval(tick); timerOn=false; document.getElementById('timerBtn').textContent='▶ Старт'; alert('Время урока вышло. Пора подвести итоги — шаг 7.');} },1000); }
+  else clearInterval(tick);
+  render();
+}
+render();
+
+/* ---------- пауза ---------- */
+function openPause(){ if(timerOn) toggleTimer(); document.getElementById('pauseOverlay').classList.add('show'); }
+function closePause(){ document.getElementById('pauseOverlay').classList.remove('show'); }
+
+/* ---------- карточки состояния ---------- */
+function setColor(kind,color,btn){
+  [...btn.parentElement.children].forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  if(kind==='start'){
+    S.start=color;
+    const el=document.getElementById('fbColor');
+    el.classList.remove('hidden');
+    el.textContent = color==='зелёный' ? '🟢 Отлично, силы есть — работаем блоками по 5–8 минут.'
+      : color==='жёлтый' ? '🟡 Принято. Работаем спокойнее, чаще устно, пауза по первому сигналу.'
+      : '🔴 Спасибо, что сказала. Начинаем с отдыха и устных ответов, письменно ничего не делаем.';
+    if(color==='красный') openPause();
+    markDone(1);
+  } else {
+    S.end=color;
+    const el=document.getElementById('fbColor2');
+    el.classList.remove('hidden');
+    el.textContent='Начало урока: '+(S.start||'—')+' → сейчас: '+color+'. Ты сама отследила своё состояние — это навык инженера.';
+  }
+}
+
+/* ---------- подсказки ---------- */
+function hint(text){ S.hints++; alert('💡 '+text); }
+
+/* ---------- ключевые слова ---------- */
+function markWord(el){
+  el.classList.toggle('marked');
+  const keys=[...document.querySelectorAll('#readText .w[data-key]')];
+  const found=keys.filter(k=>k.classList.contains('marked')).length;
+  const fb=document.getElementById('fbWords');
+  fb.classList.remove('hidden');
+  if(found===keys.length){
+    fb.className='fb ok'; fb.textContent='✅ Ключевые слова найдены: «тускло» — проблема, «ярче» — цель. Текст превращаем в задачу!';
+    document.getElementById('q1box').classList.remove('hidden');
+  } else {
+    fb.className='fb try'; fb.textContent='Найдено '+found+' из 2. Ищи слово о том, как лампа горит СЕЙЧАС, и слово о том, как надо.';
+  }
+}
+function markGiven(el){
+  el.classList.toggle('marked');
+  const keys=[...document.querySelectorAll('#eng1 .w[data-key]')];
+  if(keys.every(k=>k.classList.contains('marked'))){
+    document.getElementById('fbGiven').classList.remove('hidden');
+    document.getElementById('q5box').classList.remove('hidden');
+  }
+}
+
+/* ---------- универсальные квизы ---------- */
+const actions = {
+  q1done(){ markDone(2); },
+  t1done(){ document.getElementById('t1').innerHTML='✅ <b>Опыт 1 сделан.</b> U ↑ в 2 раза → I ↑ в 2 раза.';
+            document.getElementById('labPart2').classList.remove('hidden'); },
+  t2done(){ document.getElementById('t2').innerHTML='✅ <b>Опыт 2 сделан.</b> R ↑ в 2 раза → I ↓ в 2 раза.'; markDone(3); },
+  f4done(){ document.getElementById('formulaOk').classList.remove('hidden'); markDone(4); },
+  e1(){ step(1); document.getElementById('eng2').classList.remove('hidden'); },
+  e2(){ step(2); document.getElementById('eng3').classList.remove('hidden'); },
+  e3(){ step(3); document.getElementById('eng4').classList.remove('hidden'); },
+  e4(){ step(4); document.getElementById('engineWin').classList.remove('hidden'); markDone(6); },
+  r1(txt){ S.hard=txt; }, r2(txt){ S.liked=txt; }
+};
+document.querySelectorAll('.quiz').forEach(q=>{
+  q.querySelectorAll('.btn').forEach(b=>{
+    b.onclick=()=>{
+      const fb=document.getElementById(q.dataset.fb);
+      if(b.dataset.ok){
+        b.classList.remove('wrong'); b.classList.add('right');
+        q.querySelectorAll('.btn').forEach(x=>x.disabled=true);
+        fb.className='fb ok'; fb.textContent='✅ '+q.dataset.ok;
+        S.solo++;
+        const a=q.dataset.action;
+        if(a && actions[a]) actions[a](b.textContent);
+      } else {
+        b.classList.add('wrong');
+        fb.className='fb try'; fb.textContent='🔧 '+(q.dataset.bad||'Попробуй ещё раз, опора рядом.');
+      }
+    };
+  });
+});
+function step(n){
+  for(let k=1;k<=4;k++){
+    const li=document.getElementById('st'+k);
+    li.className = k<n ? 'ok' : (k===n ? 'on' : '');
+  }
+  if(n===4) document.getElementById('st4').className='ok';
+}
+
+/* ---------- лаборатория ---------- */
+let U=4, R=2, t1ok=false, t2ok=false;
+function fmt(x){ return Math.round(x*100)/100; }
+function updateLab(){
+  const I=U/R;
+  document.getElementById('uVal').textContent=U;
+  document.getElementById('rVal').textContent=R;
+  document.getElementById('iVal').textContent=fmt(I);
+  document.getElementById('uBar').style.width=(U/12*100)+'%';
+  document.getElementById('rBar').style.width=(R/12*100)+'%';
+  document.getElementById('iBar').style.width=Math.min(100,I/6*100)+'%';
+  document.getElementById('glow').setAttribute('opacity', Math.min(0.95, 0.08+I/8));
+  if(!t1ok && U===8 && R===2){ document.getElementById('q2box').classList.remove('hidden'); }
+  if(t1ok && !t2ok && U===4 && R===4){ document.getElementById('q3box').classList.remove('hidden'); }
+}
+function changeU(d){ U=Math.min(12,Math.max(0,U+d)); updateLab(); }
+function changeR(d){ R=Math.min(12,Math.max(1,R+d)); updateLab(); }
+function resetLab(){ U=4; R=2; updateLab(); }
+actions.t1done_orig=actions.t1done;
+actions.t1done=function(){ t1ok=true; actions.t1done_orig(); updateLab(); };
+actions.t2done_orig=actions.t2done;
+actions.t2done=function(){ t2ok=true; actions.t2done_orig(); };
+updateLab();
+
+/* ---------- пауза 60 секунд ---------- */
+let pTick=null;
+function startPauseTimer(){
+  let n=60; clearInterval(pTick);
+  if(timerOn) toggleTimer();
+  pTick=setInterval(()=>{
+    n--; document.getElementById('pauseCount').textContent='Осталось: '+n+' с';
+    if(n<=0){ clearInterval(pTick);
+      document.getElementById('pauseCount').textContent='Отдых закончен ✔';
+      document.getElementById('fbPause').classList.remove('hidden'); markDone(5); }
+  },1000);
+}
+
+/* ---------- калькулятор ---------- */
+let expr='';
+function key(k){ expr+=k; document.getElementById('disp').textContent=expr.replace('/',' ÷ '); }
+function calcClear(){ expr=''; document.getElementById('disp').textContent='0'; }
+function calcEq(){
+  const fb=document.getElementById('fbCalc');
+  const p=expr.split('/');
+  if(p.length!==2 || p[1]==='' || Number(p[1])===0){
+    fb.className='fb try'; fb.textContent='🔧 Набери 12 ÷ 4 и нажми «=».'; return;
+  }
+  const res=Number(p[0])/Number(p[1]);
+  document.getElementById('disp').textContent=expr.replace('/',' ÷ ')+' = '+fmt(res);
+  if(Number(p[0])===12 && Number(p[1])===4 && res===3){
+    fb.className='fb ok'; fb.textContent='✅ 12 ÷ 4 = 3. Расчёт верный, шаг 3 закрыт.';
+    actions.e3(); S.solo++;
+  } else {
+    fb.className='fb try'; fb.textContent='🔧 Посчитано верно для других чисел, но нам нужно 12 ÷ 4. Нажми «C» и набери снова.';
+  }
+  expr='';
+}
+
+/* ---------- диплом ---------- */
+function makeDiploma(){
+  markDone(7);
+  document.getElementById('diplomaBox').classList.remove('hidden');
+  document.getElementById('dipText').innerHTML =
+    'Самостоятельных шагов выполнено: <b>'+S.solo+'</b>. Подсказок использовано: <b>'+S.hints+'</b>.<br>'+
+    'Самое трудное: '+S.hard+'. Больше всего понравилось: '+S.liked+'.<br>'+
+    '<b>Ты сама нашла ключевые слова, сама вывела закон Ома и сама выбрала формулу и ответ.</b>';
+  document.getElementById('dipColors').textContent =
+    'Состояние: начало урока — '+(S.start||'—')+', конец урока — '+(S.end||'—')+'. Ты умеешь замечать усталость и просить паузу.';
+  document.getElementById('dipDate').textContent = new Date().toLocaleDateString('ru-RU');
+  document.getElementById('diplomaBox').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- клавиатура: стрелки — переход между шагами ---------- */
+document.addEventListener('keydown',e=>{
+  if(e.altKey && e.key==='ArrowRight' && stage<7) go(stage+1);
+  if(e.altKey && e.key==='ArrowLeft' && stage>1) go(stage-1);
+  if(e.key==='Escape') closePause();
+});
+</script>
+</body>
+</html>
